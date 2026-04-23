@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: Demo_AES-CFB
+
+  r2dbc:
+    url: r2dbc:h2:mem:///cipherdb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+
+  h2:
+    console:
+      enabled: true # Acceder en http://localhost:8080/h2-console
+      path: /h2-console
+
+server:
+  port: 8085
+
+aes:
+  secret-key: "1234567890abcdef" # 16 chars = 128 bits (solo para demo)
+  iv: "abcdef1234567890" # 16 chars = 128 bits (solo para demo)

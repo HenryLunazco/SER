@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AES-CFB Demo | Criptografía Avanzada</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --secondary: #c084fc;
+            --bg: #0b0f1a;
+            --card: rgba(30, 41, 59, 0.7);
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(192, 132, 252, 0.15) 0px, transparent 50%);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            animation: slideUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a5b4fc 0%, #c084fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            font-weight: 300;
+        }
+
+        .card {
+            background: var(--card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 32px;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .label-with-icon {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-weight: 500;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 18px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            color: white;
+            font-family: inherit;
+            font-size: 1rem;
+            line-height: 1.6;
+            resize: none;
+            min-height: 120px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            background: rgba(15, 23, 42, 0.8);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 16px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-encrypt {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-encrypt:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(79, 70, 229, 0.4);
+        }
+
+        .btn-decrypt {
+            background: rgba(51, 65, 85, 0.5);
+            color: white;
+            border: 1px solid var(--border);
+        }
+
+        .btn-decrypt:hover {
+            background: rgba(71, 85, 105, 0.7);
+            transform: translateY(-2px);
+        }
+
+        .result-area {
+            margin-top: 24px;
+            padding: 20px;
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: 16px;
+            display: none;
+            word-break: break-all;
+            position: relative;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .result-title {
+            font-size: 0.75rem;
+            color: var(--success);
+            margin-bottom: 8px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .history-card {
+            grid-column: 1 / -1;
+            padding: 24px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) transparent;
+        }
+
+        .history-item {
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 14px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: var(--border);
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+
+        .badge-encrypt { background: rgba(99, 102, 241, 0.15); color: #818cf8; }
+        .badge-decrypt { background: rgba(192, 132, 252, 0.15); color: #c084fc; }
+
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 850px) {
+            .container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Cripto CFB</h1>
+            <p class="subtitle">Seguridad AES-128 con Retroalimentación de Cifrado</p>
+        </div>
+
+        <!-- Columna Izquierda: Cifrado -->
+        <div class="card">
+            <div class="form-group">
+                <div class="label-with-icon">
+                    <i data-lucide="file-text" size="16"></i>
+                    Texto en Claro
+                </div>
+                <textarea id="plainInput" placeholder="Ingresa el mensaje secreto..."></textarea>
+            </div>
+            <button class="btn-encrypt" onclick="process('encrypt')">
+                <i data-lucide="lock" size="18"></i>
+                <span>Cifrar Mensaje</span>
+                <div id="encryptSpinner" class="loading-spinner"></div>
+            </button>
+            
+            <div id="encryptResult" class="result-area">
+                <div class="result-title">
+                    <i data-lucide="shield-check" size="14"></i>
+                    RESULTADO CIFRADO (BASE64)
+                </div>
+                <div id="encryptOutput" style="font-family: monospace; font-size: 0.95rem; margin-top: 5px;"></div>
+                <button class="copy-btn" onclick="copy('encryptOutput')" title="Copiar">
+                    <i data-lucide="copy" size="16"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Columna Derecha: Descifrado -->
+        <div class="card">
+            <div class="form-group">
+                <div class="label-with-icon">
+                    <i data-lucide="binary" size="16"></i>
+                    Código Cifrado
+                </div>
+                <textarea id="cipherInput" placeholder="Pega el Base64 aquí..."></textarea>
+            </div>
+            <button class="btn-decrypt" onclick="process('decrypt')">
+                <i data-lucide="unlock" size="18"></i>
+                <span>Descifrar Mensaje</span>
+                <div id="decryptSpinner" class="loading-spinner"></div>
+            </button>
+            
+            <div id="decryptResult" class="result-area" style="background: rgba(192, 132, 252, 0.08); border-color: rgba(192, 132, 252, 0.2);">
+                <div class="result-title" style="color: var(--secondary);">
+                    <i data-lucide="eye" size="14"></i>
+                    MENSAJE ORIGINAL RECUPERADO
+                </div>
+                <div id="decryptOutput" style="font-size: 1.05rem; margin-top: 5px; font-weight: 500;"></div>
+            </div>
+        </div>
+
+        <!-- Sección Inferior: Historial -->
+        <div class="card history-card">
+            <div class="history-header">
+                <div class="label-with-icon" style="margin-bottom: 0;">
+                    <i data-lucide="history" size="18"></i>
+                    Historial de Operaciones
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                    Almacenado en H2 Database
+                </div>
+            </div>
+            <div id="historyList" class="history-list">
+                <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                    <i data-lucide="refresh-cw" class="loading-spinner" style="display: inline-block; margin-bottom: 10px;"></i>
+                    <p>Sincronizando registros...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inicializar iconos de Lucide
+        lucide.createIcons();
+
+        const PORT = 8085;
+
+        async function process(action) {
+            const inputId = action === 'encrypt' ? 'plainInput' : 'cipherInput';
+            const outputId = action === 'encrypt' ? 'encryptOutput' : 'decryptOutput';
+            const resultAreaId = action === 'encrypt' ? 'encryptResult' : 'decryptResult';
+            const spinnerId = action === 'encrypt' ? 'encryptSpinner' : 'decryptSpinner';
+            
+            const text = document.getElementById(inputId).value;
+            if (!text) return;
+
+            // UI Feedback
+            const spinner = document.getElementById(spinnerId);
+            spinner.style.display = 'block';
+
+            try {
+                const response = await fetch(`http://localhost:${PORT}/api/${action}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    return;
+                }
+
+                document.getElementById(outputId).innerText = action === 'encrypt' ? data.cipherText : data.plainText;
+                document.getElementById(resultAreaId).style.display = 'block';
+                
+                loadHistory();
+            } catch (err) {
+                alert('Error de conexión. Verifica que el servidor esté activo.');
+            } finally {
+                spinner.style.display = 'none';
+            }
+        }
+
+        async function loadHistory() {
+            try {
+                const response = await fetch(`http://localhost:${PORT}/api/history`);
+                const data = await response.json();
+                const list = document.getElementById('historyList');
+                
+                if (data.length === 0) {
+                    list.innerHTML = '<p style="text-align: center; padding: 20px; color: var(--text-muted);">No hay registros aún.</p>';
+                    return;
+                }
+
+                list.innerHTML = data.reverse().map(item => {
+                    const textToShow = item.operation === 'ENCRYPT' ? item.cipherText : item.plainText;
+                    const date = new Date(item.createdAt);
+                    return `
+                        <div class="history-item">
+                            <div style="display: flex; align-items: center; gap: 15px;">
+                                <span class="badge ${item.operation === 'ENCRYPT' ? 'badge-encrypt' : 'badge-decrypt'}">
+                                    ${item.operation}
+                                </span>
+                                <span style="font-size: 0.95rem; font-family: monospace; opacity: 0.9;">
+                                    ${textToShow.substring(0, 35)}${textToShow.length > 35 ? '...' : ''}
+                                </span>
+                            </div>
+                            <div style="color: var(--text-muted); font-size: 0.8rem; display: flex; align-items: center; gap: 5px;">
+                                <i data-lucide="clock" size="12"></i>
+                                ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                // Reinicializar iconos en los nuevos elementos
+                lucide.createIcons();
+            } catch (err) {}
+        }
+
+        function copy(id) {
+            const text = document.getElementById(id).innerText;
+            navigator.clipboard.writeText(text);
+            
+            // Efecto visual temporal
+            const btn = document.querySelector('.copy-btn');
+            const originalIcon = btn.innerHTML;
+            btn.innerHTML = '<i data-lucide="check" size="16" style="color: var(--success)"></i>';
+            lucide.createIcons();
+            setTimeout(() => {
+                btn.innerHTML = originalIcon;
+                lucide.createIcons();
+            }, 2000);
+        }
+
+        // Carga inicial
+        loadHistory();
+    </script>
+</body>
+</html>
