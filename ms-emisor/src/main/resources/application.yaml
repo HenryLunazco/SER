@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: ms-emisor
+
+server:
+  port: 8081
+
+app:
+  jwe:
+    public-key-path: classpath:keys/public_key.pem
+  receptor:
+    url: http://localhost:8082

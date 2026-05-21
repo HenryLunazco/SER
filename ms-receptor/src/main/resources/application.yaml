@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: ms-receptor
+
+server:
+  port: 8082
+
+app:
+  jwe:
+    private-key-path: classpath:keys/private_key_pkcs8.pem
